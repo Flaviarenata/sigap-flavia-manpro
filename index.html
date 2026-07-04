@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGAP v4.0 - Sistem Informasi Geospasial Analitik Pangan | Kota Depok</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+<!-- LOADING -->
+<div id="page-loader"></div>
+<div id="ls">
+  <div class="lico">SG</div>
+  <div style="text-align:center">
+    <div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:2px;margin-bottom:4px">SIGAP</div>
+    <div style="font-size:11px;color:var(--muted);letter-spacing:1px">Sistem Informasi Geospasial Analitik Pangan</div>
+  </div>
+  <div class="lbar"><div class="lfill"></div></div>
+  <div style="font-size:12px;color:var(--dim)" id="lst">Menginisialisasi...</div>
+</div>
+
+<!-- LOGIN -->
+<div id="pg-login">
+  <div class="lcard">
+    <div style="width:56px;height:56px;background:linear-gradient(135deg,#1d4ed8,#06b6d4);border-radius:16px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff">SG</div>
+    <div style="font-size:26px;font-weight:800;color:#fff;margin-bottom:6px">Selamat Datang</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:28px">Masuk ke dashboard SIGAP Kota Depok</div>
+    <div class="fg"><label>Email / Username</label><input id="lemail" placeholder="nama@depok.go.id" autocomplete="username" onkeydown="if(event.key==='Enter')el('lpass').focus()"></div>
+    <div class="fg"><label>Password</label>
+      <div style="position:relative">
+        <input type="password" id="lpass" placeholder="Kata sandi" autocomplete="current-password" style="padding-right:80px" onkeydown="if(event.key==='Enter')doLogin()">
+        <span onclick="togglePw()" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:var(--blue)" id="pw-eye">Tampilkan</span>
+      </div>
+    </div>
+    <div id="login-err" style="display:none;background:var(--rbg);border:1px solid rgba(239,68,68,.35);color:var(--red);font-size:12px;padding:10px 12px;border-radius:8px;margin-bottom:14px"></div>
+    <div style="text-align:right;margin-bottom:16px">
+      <span style="font-size:12px;color:var(--blue);cursor:pointer" onclick="toast('Link reset dikirim ke email Anda.')">Lupa Password?</span>
+    </div>
+    <button class="btnlogin" id="btn-login" onclick="doLogin()">Masuk ke SIGAP</button>
+    <div style="margin-top:22px;padding-top:20px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--dim);margin-bottom:10px;text-align:center">Login cepat (demo):</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+        <span class="rbadge" onclick="fillDemo(this,'admin')" style="text-align:center;padding:9px 8px">Admin Dinas</span>
+        <span class="rbadge" onclick="fillDemo(this,'kepala')" style="text-align:center;padding:9px 8px">Kepala Dinas</span>
+        <span class="rbadge" onclick="fillDemo(this,'petugas')" style="text-align:center;padding:9px 8px">Petugas</span>
+        <span class="rbadge" onclick="fillDemo(this,'operator')" style="text-align:center;padding:9px 8px">Operator</span>
+      </div>
+    </div>
+    <p style="margin-top:18px;font-size:11px;color:var(--dim);text-align:center">SIGAP v4.0 &bull; Dinas Ketahanan Pangan Kota Depok &bull; 2026</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div class="ov" id="ov" onclick="closeSidebar()"></div>
+<nav class="sidebar" id="sidebar">
+  <div class="slogo"><div class="sico">SG</div><div><div style="font-size:15px;font-weight:700;color:#fff">SIGAP</div><div style="font-size:10px;color:var(--muted)">Kota Depok v4.0</div></div></div>
+  <div class="snav">
+    <div class="nsec">Utama</div>
+    <div class="ni active" onclick="nav('dashboard',this)"><span class="nicon">📊</span>Dashboard Eksekutif</div>
+    <div class="nsec">Pemantauan</div>
+    <div class="ni" id="nav-stok" onclick="nav('stok',this)"><span class="nicon">📦</span>Stok Komoditas</div>
+    <div class="ni" id="nav-harga" onclick="nav('harga',this)"><span class="nicon">🏷️</span>Harga Pasar &amp; HET</div>
+    <div class="ni" id="nav-peta" onclick="nav('peta',this)"><span class="nicon">🗺️</span>Peta Geospasial</div>
+    <div class="nsec">Analitik</div>
+    <div class="ni" id="nav-prediksi" onclick="nav('prediksi',this)"><span class="nicon">🔮</span>Prediksi &amp; Analitik</div>
+    <div class="ni" id="nav-notif" onclick="nav('notif',this)"><span class="nicon">🔔</span>Notifikasi<span class="nbadge" id="nb">7</span></div>
+    <div class="ni" id="nav-chatbot" onclick="nav('chatbot',this)"><span class="nicon">💬</span>SIGAP AI Chat</div>
+    <div class="nsec">Administrasi</div>
+    <div class="ni" id="nav-laporan" onclick="nav('laporan',this)"><span class="nicon">📄</span>Laporan</div>
+    <div class="ni" id="nav-aktivitas" onclick="nav('aktivitas',this)"><span class="nicon">📋</span>Riwayat Aktivitas</div>
+    <div class="ni" id="nav-user" onclick="nav('user',this)"><span class="nicon">👥</span>Manajemen User</div>
+    <div class="ni" id="nav-profil" onclick="nav('profil',this)"><span class="nicon">👤</span>Profil Saya</div>
+  </div>
+  <div class="sfooter">
+    <div class="suser">
+      <div class="savatar" id="sav">AD</div>
+      <div><div style="font-size:13px;font-weight:500;color:var(--text)" id="suname">Admin</div><div style="font-size:10px;color:var(--muted)" id="srole">Administrator</div></div>
+    </div>
+    <button onclick="doLogout()" style="width:100%;margin-top:10px;padding:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:10px;color:#ef4444;cursor:pointer;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s" onmouseover="this.style.background='rgba(239,68,68,.2)'" onmouseout="this.style.background='rgba(239,68,68,.1)'">
+      <span style="font-size:16px">&#x23FB;</span> Keluar dari SIGAP
+    </button>
+  </div>
+</nav>
+
+<div class="topbar">
+  <button class="hmb" onclick="toggleSidebar()">&#9776;</button>
+  <div><div style="font-size:16px;font-weight:600;color:#fff" id="ttitle">Dashboard</div><div style="font-size:11px;color:var(--dim)">SIGAP &rsaquo; <span id="tcrumb">Dashboard</span></div></div>
+  <div class="tsp"></div>
+  <div style="font-size:12px;color:var(--muted)" id="tclock"></div>
+  <button class="nbbtn" onclick="toggleTheme()" id="theme-btn" title="Ganti tema">🌙</button>
+  <button class="nbbtn" onclick="nav('chatbot',null)" title="SIGAP AI Chat">💬</button>
+  <button class="nbbtn" onclick="nav('notif',null)" style="position:relative" title="Notifikasi">🔔<span style="position:absolute;top:4px;right:5px;width:6px;height:6px;background:var(--red);border-radius:50%;display:block"></span></button>
+</div>
+
+<div class="mc">
+
+<!-- DASHBOARD -->
+<div id="pg-dashboard" class="pg active">
+  <div class="g4">
+    <div class="sc bl"><div class="slbl">Total Stok Pangan</div><div class="sval" id="d-totalstok">4.821</div><div class="ssub" id="d-statussum">ton keseluruhan</div></div>
+    <div class="sc gr"><div class="slbl">Komoditas Dipantau</div><div class="sval" id="d-jmlkom">8</div><div class="ssub" id="d-jksub">jenis komoditas</div></div>
+    <div class="sc re"><div class="slbl">Kecamatan Risiko Tinggi</div><div class="sval">3</div><div class="ssub">Sukmajaya, Cimanggis, Tapos</div></div>
+    <div class="sc gr"><div class="slbl">Indeks Ketahanan Pangan</div><div class="sval">74,5<span style="font-size:14px;color:var(--muted)">/100</span></div><div class="ssub">+2,1 poin bulan ini</div></div>
+  </div>
+  <div class="g4">
+    <div class="sc ye"><div class="slbl">Harga di atas HET</div><div class="sval" id="d-het">3</div><div class="ssub">komoditas melampaui HET</div></div>
+    <div class="sc re"><div class="slbl">Notifikasi Aktif</div><div class="sval" id="d-nv">7</div><div class="ssub">perlu perhatian</div></div>
+    <div class="sc gr"><div class="slbl">Pasar Terintegrasi</div><div class="sval" id="d-pasar">12</div><div class="ssub">pasar aktif terpantau</div></div>
+    <div class="sc bl"><div class="slbl">Kecamatan Terpantau</div><div class="sval">11</div><div class="ssub">coverage 100%</div></div>
+  </div>
+  <div class="g3">
+    <div class="cardsm" style="border-left:4px solid var(--blue)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Komoditas Termahal</div><div style="font-size:16px;font-weight:700;color:#fff" id="d-termahal-nama">--</div><div style="font-size:13px;color:var(--blue)" id="d-termahal-harga">--</div></div>
+    <div class="cardsm" style="border-left:4px solid var(--green)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Komoditas Termurah</div><div style="font-size:16px;font-weight:700;color:#fff" id="d-termurah-nama">--</div><div style="font-size:13px;color:var(--green)" id="d-termurah-harga">--</div></div>
+    <div class="cardsm" style="border-left:4px solid var(--yellow)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Stok Paling Menipis</div><div style="font-size:16px;font-weight:700;color:#fff" id="d-tertipis-nama">--</div><div style="font-size:13px;color:var(--yellow)" id="d-tertipis-persen">--</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="sh"><div><div class="stit">Tren Mingguan (7 Hari Terakhir)</div><div class="ssub2">Total stok &amp; rata-rata harga gabungan</div></div></div>
+      <div style="height:200px"><canvas id="cWeekly"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sh"><div><div class="stit">Komoditas Stok Paling Menipis</div><div class="ssub2">% terhadap stok minimum aman</div></div></div>
+      <div style="height:200px"><canvas id="cLowStock"></canvas></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="sh"><div><div class="stit">Tren Indeks Ketahanan Pangan</div><div class="ssub2">6 bulan terakhir</div></div>
+        <div style="display:flex;gap:5px">
+          <span style="padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer" onclick="switchTren('3M')">3 Bln</span>
+          <span id="tren-6m" style="padding:4px 10px;border:1px solid var(--blue);border-radius:20px;font-size:11px;color:var(--blue);background:var(--bbg);cursor:pointer" onclick="switchTren('6M')">6 Bln</span>
+          <span style="padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer" onclick="switchTren('1Y')">1 Thn</span>
+        </div>
+      </div>
+      <div style="height:200px"><canvas id="cTren"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sh"><div><div class="stit">Harga Komoditas vs HET</div><div class="ssub2">Data terkini</div></div><span class="badge by" id="d-hb">3 Komoditas</span></div>
+      <div style="height:200px"><canvas id="cHD"></canvas></div>
+    </div>
+  </div>
+  <div class="aic">
+    <div class="aih"><span class="aidot"></span><span style="font-size:13px;font-weight:600;color:#60a5fa">SIGAP AI - Ringkasan Insight Otomatis</span><span style="font-size:11px;color:var(--dim);margin-left:auto" id="aitime"></span></div>
+    <p style="font-size:13px;line-height:1.8">Cabai rawit naik 45% di atas HET - koordinasi operasi pasar direkomendasikan.<br>Sukmajaya &amp; Cimanggis IKP di bawah 60 - intervensi segera diperlukan.<br>Stok beras premium aman untuk 18 hari ke depan.<br>Indeks ketahanan pangan Kota Depok membaik 2,1 poin bulan ini.</p>
+    <button class="btn bout bsm" style="margin-top:10px" onclick="nav('chatbot',null)">Tanya AI lebih lanjut</button>
+  </div>
+  <div class="g3">
+    <div class="cardsm" style="grid-column:span 2">
+      <div class="sh"><div class="stit">Notifikasi Terkini</div><button class="btn bout bsm" onclick="nav('notif',null)">Lihat Semua</button></div>
+      <div class="alert ared"><div style="color:var(--red);font-size:18px;flex-shrink:0;margin-top:1px">!</div><div><div class="atit">Stok Cabai Rawit Kritis - Sukmajaya</div><div>Stok 12 ton dari min 50 ton.</div><div class="atime">5 menit lalu</div></div></div>
+      <div class="alert ayel"><div style="color:var(--yellow);font-size:18px;flex-shrink:0;margin-top:1px">!</div><div><div class="atit">Harga Cabai Merah +28,3% di atas HET</div><div>Rp 68.000/kg vs HET Rp 53.000/kg di Pasar Kemiri Muka.</div><div class="atime">22 menit lalu</div></div></div>
+      <div class="alert ayel"><div style="color:var(--yellow);font-size:18px;flex-shrink:0;margin-top:1px">!</div><div><div class="atit">IKP Kecamatan Tapos Turun ke 62</div><div>Mendekati zona kritis - perlu intervensi preventif.</div><div class="atime">1 jam lalu</div></div></div>
+    </div>
+    <div class="cardsm"><div class="stit" style="margin-bottom:10px">Status Komoditas</div><div id="d-statuslist" style="display:flex;flex-direction:column;gap:7px"></div></div>
+  </div>
+</div>
+
+<!-- STOK -->
+<div id="pg-stok" class="pg">
+  <div class="sh">
+    <div><div class="stit">Stok Komoditas</div><div class="ssub2" id="stok-upd">--</div></div>
+    <div class="bg2">
+      <button class="btn bsuc bsm" onclick="openModal('m-ts')">+ Tambah Stok</button>
+      <button class="btn bout bsm" onclick="doExportCSV('stok')">Export CSV</button>
+      <button class="btn bout bsm" onclick="resetData('stok')">Reset</button>
+    </div>
+  </div>
+  <div class="g4">
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--green)" id="c-a">0</div><div style="font-size:11px;color:var(--muted)">Aman</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--yellow)" id="c-w">0</div><div style="font-size:11px;color:var(--muted)">Waspada</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--red)" id="c-k">0</div><div style="font-size:11px;color:var(--muted)">Kritis</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:800;color:#fff" id="c-t">0</div><div style="font-size:11px;color:var(--muted)">Total (ton)</div></div>
+  </div>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px">
+    <input type="text" id="stok-search" placeholder="Cari komoditas atau supplier..." oninput="stokPage=1;renderStok()" style="flex:1;min-width:200px;background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px">
+    <select id="stok-filter-status" onchange="stokPage=1;renderStok()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px"><option value="">Semua Status</option><option value="Aman">Aman</option><option value="Waspada">Waspada</option><option value="Kritis">Kritis</option></select>
+  </div>
+  <div class="card"><div class="tw"><table class="dt">
+    <thead><tr><th>#</th><th>Komoditas</th><th>Stok</th><th>Min Aman</th><th>%</th><th>Progress</th><th>Status</th><th>Supplier</th><th>Diperbarui</th><th>Aksi</th></tr></thead>
+    <tbody id="tb-stok"></tbody>
+  </table></div>
+  <div id="stok-pagination" style="display:flex;justify-content:center;gap:6px;padding:14px;flex-wrap:wrap"></div>
+  </div>
+</div>
+
+<!-- HARGA -->
+<div id="pg-harga" class="pg">
+  <div class="sh">
+    <div><div class="stit">Harga Pasar &amp; HET</div><div class="ssub2" id="harga-upd">--</div></div>
+    <div class="bg2">
+      <button class="btn bpri bsm" onclick="openModal('m-h')">+ Input Harga Harian</button>
+      <button class="btn bout bsm" onclick="doExportCSV('harga')">Export CSV</button>
+      <button class="btn bout bsm" onclick="resetData('harga')">Reset</button>
+    </div>
+  </div>
+  <div class="cardsm" style="margin-bottom:16px;background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.25)">
+    <div style="display:flex;align-items:flex-start;gap:10px">
+      <div style="font-size:18px;color:var(--yellow);flex-shrink:0">i</div>
+      <div><div style="font-size:13px;font-weight:600;color:var(--yellow)">Tentang Harga Pasar &amp; HET</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6">Data harga diinput setiap hari oleh <strong>Petugas Lapangan</strong> atau <strong>Operator Pasar</strong>. Gunakan tombol <strong>Input Harga Harian</strong> untuk data baru, atau <strong>Edit</strong> untuk mengoreksi data yang salah.</div></div>
+    </div>
+  </div>
+  <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px">
+    <input type="text" id="harga-search" placeholder="Cari komoditas atau pasar..." oninput="hargaPage=1;renderHarga()" style="flex:1;min-width:200px;background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px">
+    <select id="harga-filter-pasar" onchange="hargaPage=1;renderHarga()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px"><option value="">Semua Pasar</option></select>
+    <select id="harga-filter-het" onchange="hargaPage=1;renderHarga()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px"><option value="">Semua</option><option value="atas">Di atas HET</option><option value="bawah">Di bawah/= HET</option></select>
+  </div>
+  <div class="card"><div class="tw"><table class="dt">
+    <thead><tr><th>Komoditas</th><th>Pasar</th><th>Harga</th><th>HET</th><th>Selisih</th><th>%</th><th>Petugas</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tb-harga"></tbody>
+  </table></div>
+  <div id="harga-pagination" style="display:flex;justify-content:center;gap:6px;padding:14px;flex-wrap:wrap"></div>
+  </div>
+  <div class="card">
+    <div class="sh"><div class="stit">Tren Harga vs HET - 30 Hari</div>
+      <div style="display:flex;gap:5px">
+        <span id="hf-cabai" style="padding:4px 10px;border:1px solid var(--blue);border-radius:20px;font-size:11px;color:var(--blue);background:var(--bbg);cursor:pointer" onclick="switchHarga('cabai')">Cabai</span>
+        <span id="hf-daging" style="padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer" onclick="switchHarga('daging')">Daging</span>
+        <span id="hf-beras" style="padding:4px 10px;border:1px solid var(--border);border-radius:20px;font-size:11px;color:var(--muted);cursor:pointer" onclick="switchHarga('beras')">Beras</span>
+      </div>
+    </div>
+    <div style="height:240px"><canvas id="cHDet"></canvas></div>
+  </div>
+</div>
+
+<!-- PETA -->
+<div id="pg-peta" class="pg">
+  <div class="sh"><div><div class="stit">Peta Geospasial Ketahanan Pangan</div><div class="ssub2">Kota Depok - 11 Kecamatan - Klik untuk detail</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="peta-kom-filter" onchange="renderPeta()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px"><option value="">Semua Komoditas</option></select>
+      <select id="peta-filter" onchange="renderPeta()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px"><option value="">Semua Status</option><option value="Aman">Aman</option><option value="Waspada">Waspada</option><option value="Kritis">Kritis</option></select>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <span style="display:flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:20px;font-size:12px;color:var(--green)"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Aman (IKP 70-100)</span>
+    <span style="display:flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:20px;font-size:12px;color:var(--yellow)"><span style="width:8px;height:8px;border-radius:50%;background:var(--yellow);display:inline-block"></span>Waspada (IKP 60-69)</span>
+    <span style="display:flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:20px;font-size:12px;color:var(--red)"><span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>Kritis (IKP &lt;60)</span>
+    <span style="display:flex;align-items:center;gap:6px;padding:5px 14px;background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.3);border-radius:20px;font-size:12px;color:#93c5fd"><span style="width:7px;height:7px;border-radius:50%;background:#60a5fa;display:inline-block;border:1px solid #fff"></span>Marker = Lokasi Pasar</span>
+  </div>
+  <div id="peta-kom-note" style="display:none;margin-bottom:14px;padding:10px 14px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:10px;font-size:12px;color:#93c5fd"></div>
+  <div class="peta-layout" style="display:grid;grid-template-columns:1fr 320px;gap:16px;margin-bottom:20px">
+    <div id="peta-grid" style="background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px"></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden">
+      <div id="psp-ph" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:320px;padding:30px;text-align:center">
+        <div style="font-size:40px;opacity:.12;margin-bottom:12px;color:#fff;font-weight:700">MAP</div>
+        <div style="font-size:14px;color:var(--muted);font-weight:500">Pilih Kecamatan</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:6px">Klik kecamatan pada peta untuk melihat detail data</div>
+      </div>
+      <div id="psp-c" style="display:none">
+        <div id="psp-hdr"></div>
+        <div style="padding:16px 20px">
+          <div id="psp-ikp" style="margin-bottom:14px"></div>
+          <div id="psp-stats" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+          <div id="psp-pasar" style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:14px"></div>
+          <div id="psp-kom" style="border-top:1px solid var(--border);padding-top:14px"></div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn bpri bsm" style="flex:1" onclick="nav('notif',null)">Notifikasi</button>
+            <button class="btn bout bsm" style="flex:1" onclick="nav('stok',null)">Stok</button>
+            <button class="btn bout bsm" onclick="closePetaPanel()">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="cardsm" style="border-left:4px solid var(--red)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Kritis</div><div id="list-kritis"></div></div>
+    <div class="cardsm" style="border-left:4px solid var(--yellow)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Waspada</div><div id="list-waspada"></div></div>
+    <div class="cardsm" style="border-left:4px solid var(--green)"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Aman</div><div id="list-aman" style="display:flex;flex-wrap:wrap;gap:5px"></div></div>
+  </div>
+</div>
+
+<!-- PREDIKSI -->
+<div id="pg-prediksi" class="pg">
+  <div class="sh"><div><div class="stit">Prediksi &amp; Analitik AI</div><div class="ssub2">Forecasting 30 hari ke depan - SIGAP ML v2.1 (Akurasi 87,4%)</div></div>
+    <button class="btn bpri bsm" onclick="perbaruiModel(this)">Perbarui Model</button>
+  </div>
+  <div class="g3" id="pred-cards"></div>
+  <div class="g2">
+    <div class="card"><div class="sh"><div class="stit">Prediksi Stok 30 Hari</div></div><div style="height:220px"><canvas id="cSF"></canvas></div></div>
+    <div class="card"><div class="sh"><div class="stit">Prediksi Harga 30 Hari</div></div><div style="height:220px"><canvas id="cHF"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="stit" style="margin-bottom:12px">Prediksi Wilayah Rawan</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="flex:1;font-size:13px">Sukmajaya</span><span style="color:var(--red);font-size:12px">Risiko Naik</span><span class="badge br">Kritis</span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="flex:1;font-size:13px">Cimanggis</span><span style="color:var(--red);font-size:12px">Risiko Naik</span><span class="badge br">Kritis</span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="flex:1;font-size:13px">Tapos</span><span style="color:var(--yellow);font-size:12px">Stabil</span><span class="badge by">Waspada</span></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><span style="flex:1;font-size:13px">Beji</span><span style="color:var(--green);font-size:12px">Membaik</span><span class="badge bg">Aman</span></div>
+    </div>
+    <div class="aic" style="margin-bottom:0">
+      <div class="aih"><span class="aidot"></span><span style="font-size:13px;font-weight:600;color:#60a5fa">Rekomendasi Otomatis AI</span></div>
+      <p style="font-size:13px;line-height:1.8" id="ai-rekomendasi">Memuat rekomendasi...</p>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFIKASI -->
+<div id="pg-notif" class="pg">
+  <div class="sh"><div><div class="stit">Notifikasi &amp; Peringatan Dini</div><div class="ssub2" id="notif-sub">7 notifikasi aktif</div></div><button class="btn bout bsm" onclick="tandaiSemua()">Tandai Semua Selesai</button></div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+    <div class="ntab active" id="ntab-semua" onclick="setNotifTab('semua')" style="background:rgba(59,130,246,.15);border:2px solid var(--blue)"><div style="font-size:22px;font-weight:700;color:#fff" id="nc-semua">7</div><div style="font-size:11px;color:#93c5fd">Semua</div></div>
+    <div class="ntab" id="ntab-kritis" onclick="setNotifTab('kritis')" style="background:var(--card);border:1px solid var(--border)"><div style="font-size:22px;font-weight:700;color:var(--red)" id="nc-kritis">3</div><div style="font-size:11px;color:var(--muted)">Stok Kritis</div></div>
+    <div class="ntab" id="ntab-harga" onclick="setNotifTab('harga')" style="background:var(--card);border:1px solid var(--border)"><div style="font-size:22px;font-weight:700;color:var(--yellow)" id="nc-harga">2</div><div style="font-size:11px;color:var(--muted)">Harga HET</div></div>
+    <div class="ntab" id="ntab-data" onclick="setNotifTab('data')" style="background:var(--card);border:1px solid var(--border)"><div style="font-size:22px;font-weight:700;color:var(--muted)" id="nc-data">0</div><div style="font-size:11px;color:var(--muted)">Data Belum Update</div></div>
+    <div class="ntab" id="ntab-prediksi" onclick="setNotifTab('prediksi')" style="background:var(--card);border:1px solid var(--border)"><div style="font-size:22px;font-weight:700;color:#60a5fa" id="nc-prediksi">0</div><div style="font-size:11px;color:var(--muted)">Prediksi AI</div></div>
+    <div class="ntab" id="ntab-selesai" onclick="setNotifTab('selesai')" style="background:var(--card);border:1px solid var(--border)"><div style="font-size:22px;font-weight:700;color:var(--blue)" id="nc-selesai">0</div><div style="font-size:11px;color:var(--muted)">Selesai</div></div>
+  </div>
+  <div class="card" style="padding:0"><div id="list-notif" style="padding:4px 0"></div></div>
+</div>
+
+<!-- AI CHATBOT -->
+<div id="pg-chatbot" class="pg">
+  <div class="sh"><div><div class="stit">SIGAP AI Assistant</div><div class="ssub2">Tanya data ketahanan pangan Kota Depok secara real-time</div></div><button class="btn bout bsm" onclick="clearChat()">Bersihkan Chat</button></div>
+  <div class="chat-wrap">
+    <div class="chat-box">
+      <div class="chat-msgs" id="chat-msgs"></div>
+      <div class="chat-input-area">
+        <input class="chat-inp" id="chat-inp" type="text" placeholder="Tanya tentang stok, harga, kecamatan..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn bpri" onclick="sendChat()" style="flex-shrink:0">Kirim</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="cardsm">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Pertanyaan Cepat</div>
+        <div id="quick-q" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="cardsm">
+        <div style="font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Status AI</div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:4px"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Model aktif</div>
+        <div style="font-size:12px;color:var(--muted)">Akurasi: 87,4%</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">Basis: 12 bulan data</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LAPORAN -->
+<div id="pg-laporan" class="pg">
+  <div class="sh"><div><div class="stit">Laporan Ketahanan Pangan</div></div><button class="btn bpri bsm" id="btn-buat-laporan" onclick="buatLaporan()">+ Buat Laporan Baru</button></div>
+  <div style="display:flex;border-bottom:1px solid var(--border);margin-bottom:20px">
+    <span style="padding:10px 18px;cursor:pointer;font-size:13px;color:#60a5fa;border-bottom:2px solid var(--blue)">Harian</span>
+    <span style="padding:10px 18px;cursor:pointer;font-size:13px;color:var(--muted)">Mingguan</span>
+    <span style="padding:10px 18px;cursor:pointer;font-size:13px;color:var(--muted)">Bulanan</span>
+  </div>
+  <div class="card">
+    <div class="sh"><div class="stit">Laporan Harian - <span id="lap-tgl">--</span></div></div>
+    <div class="g4" style="margin-bottom:16px">
+      <div class="cardsm"><div style="font-size:11px;color:var(--muted)">Total Stok</div><div style="font-size:20px;font-weight:700" id="l-stok">--</div></div>
+      <div class="cardsm"><div style="font-size:11px;color:var(--muted)">Komoditas</div><div style="font-size:20px;font-weight:700" id="l-kom">--</div></div>
+      <div class="cardsm"><div style="font-size:11px;color:var(--muted)">Di atas HET</div><div style="font-size:20px;font-weight:700;color:var(--red)" id="l-het">--</div></div>
+      <div class="cardsm"><div style="font-size:11px;color:var(--muted)">Notif Aktif</div><div style="font-size:20px;font-weight:700" id="l-notif">7</div></div>
+    </div>
+    <div class="bg2">
+      <button class="btn bpri bsm" onclick="exportLaporanPDF()">Export PDF</button>
+      <button class="btn bsuc bsm" onclick="exportLaporanExcel()">Export Excel</button>
+      <button class="btn bout bsm" onclick="cetakLaporan()">Cetak</button>
+      <button class="btn bout bsm" onclick="toast('Laporan dikirim ke email Kepala Dinas.')">Kirim Email</button>
+    </div>
+  </div>
+  <div class="sh" style="margin-top:20px">
+    <div class="stit" style="font-size:14px">Riwayat Laporan</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:11px;color:var(--muted)">Dari</label>
+      <input type="date" id="lf-dari" onchange="renderLaporan()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px">
+      <label style="font-size:11px;color:var(--muted)">Sampai</label>
+      <input type="date" id="lf-sampai" onchange="renderLaporan()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px">
+      <button class="btn bout bsm" onclick="el('lf-dari').value='';el('lf-sampai').value='';renderLaporan()">Reset</button>
+    </div>
+  </div>
+  <div class="tw"><table class="dt">
+    <thead><tr><th>No</th><th>Nama Laporan</th><th>Periode</th><th>Dibuat Oleh</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tb-laporan"></tbody>
+  </table></div>
+</div>
+
+<!-- RIWAYAT AKTIVITAS -->
+<div id="pg-aktivitas" class="pg">
+  <div class="sh"><div><div class="stit">Riwayat Aktivitas</div><div class="ssub2">Log semua aktivitas pengguna di SIGAP</div></div><button class="btn bout bsm" onclick="toast('Log aktivitas berhasil diexport.')">Export Log</button></div>
+  <div class="g3">
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700" id="a-total">0</div><div style="font-size:11px;color:var(--muted)">Total Aktivitas</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--blue)" id="a-hari">0</div><div style="font-size:11px;color:var(--muted)">Hari Ini</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--green)">5</div><div style="font-size:11px;color:var(--muted)">User Aktif</div></div>
+  </div>
+  <div class="card">
+    <div style="margin-bottom:14px"><select id="fa" onchange="renderAktivitas()" style="background:var(--inp);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12px"><option value="">Semua</option><option value="login">Login/Logout</option><option value="stok">Stok</option><option value="harga">Harga</option><option value="laporan">Laporan</option><option value="user">User</option></select></div>
+    <div id="list-akt"></div>
+  </div>
+</div>
+
+<!-- MANAJEMEN USER -->
+<div id="pg-user" class="pg">
+  <div class="sh"><div><div class="stit">Manajemen User</div><div class="ssub2">Kelola akun dan hak akses</div></div><button class="btn bpri bsm" onclick="openModalUser(null)">+ Tambah User</button></div>
+  <div class="g4">
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700" id="cu-t">0</div><div style="font-size:11px;color:var(--muted)">Total</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--green)" id="cu-a">0</div><div style="font-size:11px;color:var(--muted)">Aktif</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--yellow)" id="cu-n">0</div><div style="font-size:11px;color:var(--muted)">Tidak Aktif</div></div>
+    <div class="cardsm" style="text-align:center"><div style="font-size:24px;font-weight:700;color:var(--blue)">4</div><div style="font-size:11px;color:var(--muted)">Role</div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="stit" style="margin-bottom:12px">Matriks Hak Akses</div>
+    <div class="tw"><table class="dt"><thead><tr><th>Fitur</th><th>Admin Dinas</th><th>Kepala Dinas</th><th>Petugas Lapangan</th><th>Operator Pasar</th></tr></thead><tbody>
+      <tr><td>Dashboard Eksekutif</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td></tr>
+      <tr><td>Stok Komoditas</td><td style="color:var(--green)">Baca+Edit</td><td style="color:var(--yellow)">Baca Saja</td><td style="color:var(--green)">Baca+Edit</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Harga Pasar &amp; HET</td><td style="color:var(--green)">Ya (Input+Edit)</td><td style="color:var(--yellow)">Baca Saja</td><td style="color:var(--green)">Ya (Input+Edit)</td><td style="color:var(--yellow)">Input Saja</td></tr>
+      <tr><td>Peta Geospasial</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Prediksi &amp; Analitik AI</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Notifikasi</td><td style="color:var(--green)">Ya (kelola)</td><td style="color:var(--green)">Ya (kelola)</td><td style="color:var(--yellow)">Lihat Saja</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>SIGAP AI Chat</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Laporan</td><td style="color:var(--green)">Ya (buat+export)</td><td style="color:var(--green)">Ya (lihat+export)</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Riwayat Aktivitas</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Manajemen User</td><td style="color:var(--green)">Ya (CRUD)</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td><td style="color:var(--red)">Tidak</td></tr>
+      <tr><td>Profil Saya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td><td style="color:var(--green)">Ya</td></tr>
+    </tbody></table></div>
+  </div>
+  <div class="card" style="display:flex;gap:10px;align-items:center;padding:14px">
+    <input type="text" id="user-search" placeholder="Cari nama, email, atau role..." oninput="renderUser()" style="flex:1;background:var(--inp);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:13px">
+  </div>
+  <div class="card"><div class="tw"><table class="dt">
+    <thead><tr><th>Nama</th><th>Email</th><th>NIP</th><th>Role</th><th>Login Terakhir</th><th>Status</th><th>Aksi</th></tr></thead>
+    <tbody id="tb-user"></tbody>
+  </table></div></div>
+</div>
+
+<!-- PROFIL -->
+<div id="pg-profil" class="pg">
+  <div class="g2">
+    <div class="card">
+      <div style="text-align:center;margin-bottom:24px">
+        <div class="prof-av" id="prof-av">AD</div>
+        <div style="font-size:18px;font-weight:700;color:#fff" id="prof-nama">Budi Santoso</div>
+        <div style="font-size:13px;color:var(--muted)" id="prof-role2">Admin Dinas</div>
+        <div style="font-size:12px;color:var(--dim);margin-top:4px" id="prof-email">budi.s@depok.go.id</div>
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+          <label style="font-size:11px;color:var(--blue);cursor:pointer;padding:6px 12px;border:1px solid rgba(59,130,246,.3);border-radius:8px;background:rgba(59,130,246,.08)">
+            Ganti Foto<input type="file" accept="image/*" style="display:none" onchange="uploadFotoProfil(this)">
+          </label>
+          <span onclick="hapusFotoProfil()" style="font-size:11px;color:var(--red);cursor:pointer;padding:6px 12px;border:1px solid rgba(239,68,68,.3);border-radius:8px;background:rgba(239,68,68,.08)">Hapus Foto</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="padding:12px;background:rgba(255,255,255,.04);border-radius:10px;display:flex;justify-content:space-between"><span style="font-size:12px;color:var(--muted)">Instansi</span><span style="font-size:12px">Dinas Ketahanan Pangan Depok</span></div>
+        <div style="padding:12px;background:rgba(255,255,255,.04);border-radius:10px;display:flex;justify-content:space-between"><span style="font-size:12px;color:var(--muted)">Login Terakhir</span><span style="font-size:12px" id="prof-login">--</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn bpri" style="flex:1" onclick="openProfilEdit()">Edit Profil</button>
+        <button class="btn bout" onclick="doLogout()" style="display:flex;align-items:center;gap:6px"><span>&#x23FB;</span>Logout</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="stit" style="margin-bottom:14px">Ganti Password</div>
+        <div class="fc" style="margin-bottom:12px"><label>Password Lama</label><input type="password" id="pw-old" placeholder="Password lama"></div>
+        <div class="fc" style="margin-bottom:12px"><label>Password Baru</label><input type="password" id="pw-new" placeholder="Min 8 karakter"></div>
+        <div class="fc" style="margin-bottom:14px"><label>Konfirmasi</label><input type="password" id="pw-cf" placeholder="Ulangi password baru"></div>
+        <button class="btn bpri" onclick="gantiPW()">Simpan Password</button>
+      </div>
+      <div class="card">
+        <div class="stit" style="margin-bottom:12px">Statistik Aktivitas</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="font-size:12px;color:var(--muted)">Total Login</span><strong style="font-size:12px">24</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="font-size:12px;color:var(--muted)">Data Diinput</span><strong style="font-size:12px">156</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0"><span style="font-size:12px;color:var(--muted)">Laporan Dibuat</span><strong style="font-size:12px">8</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stit" style="margin-bottom:12px">Tampilan</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-size:13px;font-weight:500">Mode Gelap / Terang</div><div style="font-size:11px;color:var(--dim)">Ganti tampilan sesuai preferensi Anda</div></div>
+          <button class="btn bout bsm" onclick="toggleTheme()">Ganti Tema</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /mc -->
+</div><!-- /app -->
+<!-- MODALS -->
+<div id="toast"></div>
+
+<div class="mo" id="m-ts"><div class="modal">
+  <div class="mh"><div class="mtit">Tambah Stok Komoditas</div><button class="mclo" onclick="closeModal('m-ts')">X</button></div>
+  <div class="frow"><div class="fc"><label>Komoditas</label><select id="fs-k"><option>Beras Premium</option><option>Beras Medium</option><option>Cabai Rawit</option><option>Cabai Merah</option><option>Bawang Merah</option><option>Minyak Goreng</option><option>Daging Sapi</option><option>Telur Ayam</option></select></div><div class="fc"><label>Stok (ton)</label><input type="number" id="fs-s" min="0" placeholder="0"></div></div>
+  <div class="frow"><div class="fc"><label>Min Aman (ton)</label><input type="number" id="fs-m" min="0" placeholder="0"></div><div class="fc"><label>Supplier</label><input type="text" id="fs-sup" placeholder="Nama supplier"></div></div>
+  <div class="fc"><label>Gambar Komoditas (opsional)</label><input type="file" id="fs-img" accept="image/*"></div>
+  <div class="bg2" style="margin-top:8px"><button class="btn bpri" onclick="simpanStok()">Simpan</button><button class="btn bout" onclick="closeModal('m-ts')">Batal</button></div>
+</div></div>
+
+<div class="mo" id="m-es"><div class="modal">
+  <div class="mh"><div class="mtit">Edit Stok Komoditas</div><button class="mclo" onclick="closeModal('m-es')">X</button></div>
+  <input type="hidden" id="fe-i">
+  <div class="frow"><div class="fc"><label>Komoditas</label><input id="fe-k" readonly style="opacity:.6"></div><div class="fc"><label>Stok (ton)</label><input type="number" id="fe-s" min="0"></div></div>
+  <div class="frow"><div class="fc"><label>Min Aman (ton)</label><input type="number" id="fe-m" min="0"></div><div class="fc"><label>Supplier</label><input id="fe-sup"></div></div>
+  <div class="fc"><label>Ganti Gambar Komoditas (opsional)</label><input type="file" id="fe-img" accept="image/*"></div>
+  <div class="bg2" style="margin-top:8px"><button class="btn bpri" onclick="updateStok()">Simpan</button><button class="btn bout" onclick="closeModal('m-es')">Batal</button></div>
+</div></div>
+
+<div class="mo" id="m-dk"><div class="modal"><div class="mh"><div class="mtit">Detail Komoditas</div><button class="mclo" onclick="closeModal('m-dk')">X</button></div><div id="dk-body"></div></div></div>
+
+<div class="mo" id="m-h"><div class="modal">
+  <div class="mh"><div class="mtit">Input Harga Harian</div><button class="mclo" onclick="closeModal('m-h')">X</button></div>
+  <div class="frow"><div class="fc"><label>Tanggal</label><input type="date" id="fh-t"></div><div class="fc"><label>Pasar</label><select id="fh-p"><option>Pasar Kemiri Muka</option><option>Pasar Agung Depok</option><option>Pasar Cisalak</option><option>Pasar Sukmajaya</option><option>Pasar Cimanggis</option><option>Pasar Sawangan</option></select></div></div>
+  <div class="frow"><div class="fc"><label>Komoditas</label><select id="fh-k"><option value="Beras Premium|14400">Beras Premium (HET 14.400)</option><option value="Beras Medium|12500">Beras Medium (HET 12.500)</option><option value="Cabai Rawit|59000">Cabai Rawit (HET 59.000)</option><option value="Cabai Merah|53000">Cabai Merah (HET 53.000)</option><option value="Bawang Merah|36500">Bawang Merah (HET 36.500)</option><option value="Minyak Goreng|14000">Minyak Goreng (HET 14.000)</option><option value="Daging Sapi|130000">Daging Sapi (HET 130.000)</option><option value="Telur Ayam|27000">Telur Ayam (HET 27.000)</option></select></div><div class="fc"><label>Harga (Rp)</label><input type="number" id="fh-h" min="0" placeholder="0"></div></div>
+  <div class="frow"><div class="fc"><label>Satuan</label><select id="fh-sat"><option>per kg</option><option>per liter</option><option>per butir</option></select></div><div class="fc"><label>Petugas</label><input id="fh-pet" placeholder="Nama petugas"></div></div>
+  <div class="bg2" style="margin-top:8px"><button class="btn bpri" onclick="simpanHarga()">Simpan</button><button class="btn bout" onclick="closeModal('m-h')">Batal</button></div>
+</div></div>
+
+<div class="mo" id="m-eh"><div class="modal">
+  <div class="mh"><div class="mtit">Edit Harga</div><button class="mclo" onclick="closeModal('m-eh')">X</button></div>
+  <input type="hidden" id="ehi">
+  <div class="frow"><div class="fc"><label>Komoditas</label><input id="eh-k" readonly style="opacity:.6"></div><div class="fc"><label>Nama Pasar</label><input id="eh-p"></div></div>
+  <div class="frow"><div class="fc"><label>Harga Baru (Rp)</label><input type="number" id="eh-h" min="0"></div><div class="fc"><label>HET (Rp)</label><input type="number" id="eh-het" min="0"></div></div>
+  <div class="frow"><div class="fc"><label>Satuan</label><select id="eh-s"><option>per kg</option><option>per liter</option><option>per butir</option></select></div><div class="fc"><label>Tanggal</label><input type="date" id="eh-t"></div></div>
+  <div class="bg2" style="margin-top:8px"><button class="btn bpri" onclick="updateHarga()">Simpan Perubahan</button><button class="btn bout" onclick="closeModal('m-eh')">Batal</button></div>
+</div></div>
+
+<div class="mo" id="m-u"><div class="modal">
+  <div class="mh"><div class="mtit" id="mu-t">Tambah User</div><button class="mclo" onclick="closeModal('m-u')">X</button></div>
+  <input type="hidden" id="fu-i">
+  <div class="frow"><div class="fc"><label>Nama Lengkap</label><input id="fu-n" placeholder="Nama lengkap"></div><div class="fc"><label>Email</label><input type="email" id="fu-e" placeholder="nama@depok.go.id"></div></div>
+  <div class="frow"><div class="fc"><label>NIP</label><input id="fu-nip" placeholder="198XXXXXXXXXX"></div><div class="fc"><label>Role</label><select id="fu-r"><option>Admin Dinas</option><option>Kepala Dinas</option><option>Petugas Lapangan</option><option>Operator Pasar</option></select></div></div>
+  <div class="frow"><div class="fc"><label>Password</label><input type="password" id="fu-p" placeholder="Min 8 karakter"></div><div class="fc"><label>Status</label><select id="fu-s"><option>Aktif</option><option>Tidak Aktif</option></select></div></div>
+  <div class="bg2" style="margin-top:8px"><button class="btn bpri" onclick="simpanUser()">Simpan</button><button class="btn bout" onclick="closeModal('m-u')">Batal</button></div>
+</div></div>
+
+<div class="mo" id="m-nd"><div class="modal"><div class="mh"><div class="mtit">Detail Notifikasi</div><button class="mclo" onclick="closeModal('m-nd')">X</button></div><div id="nd-body"></div></div></div>
+<div class="mo" id="m-pred"><div class="modal"><div class="mh"><div class="mtit" id="pred-t">Detail Prediksi</div><button class="mclo" onclick="closeModal('m-pred')">X</button></div><div id="pred-body"></div></div></div>
+
+
+<div class="mo" id="m-confirm-del">
+  <div class="modal" style="width:380px;text-align:center;padding:36px 32px">
+    <div style="width:64px;height:64px;background:rgba(239,68,68,.12);border:2px solid rgba(239,68,68,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:26px;color:#ef4444">!</div>
+    <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:8px">Konfirmasi Hapus</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.6" id="cd-body">Yakin ingin menghapus data ini?</p>
+    <div style="display:flex;gap:10px">
+      <button onclick="cancelConfirmedDelete()" style="flex:1;padding:12px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;color:var(--text);cursor:pointer;font-size:13px;font-weight:500">Batal</button>
+      <button onclick="executeConfirmedDelete()" style="flex:1;padding:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);border-radius:10px;color:#ef4444;cursor:pointer;font-size:13px;font-weight:600">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="m-logout">
+  <div class="modal" style="width:380px;text-align:center;padding:36px 32px">
+    <div style="width:64px;height:64px;background:rgba(239,68,68,.12);border:2px solid rgba(239,68,68,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:28px;color:#ef4444">&#x23FB;</div>
+    <div style="font-size:18px;font-weight:700;color:#fff;margin-bottom:8px">Keluar dari SIGAP?</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.6">Apakah Anda yakin ingin keluar?<br>Sesi Anda akan diakhiri.</p>
+    <div style="display:flex;gap:10px">
+      <button onclick="closeModal('m-logout')" style="flex:1;padding:12px;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;color:var(--text);cursor:pointer;font-size:13px;font-weight:500">Batal</button>
+      <button onclick="confirmLogout()" style="flex:1;padding:12px;background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.4);border-radius:10px;color:#ef4444;cursor:pointer;font-size:13px;font-weight:600">Ya, Keluar</button>
+    </div>
+  </div>
+</div>
+<script src="js/chart.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
